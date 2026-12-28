@@ -1,0 +1,168 @@
+<!-- ... existing code ... -->
+            <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-sm font-bold shadow-lg transition">
+              <i class="fa-solid fa-plus mr-1"></i> 加入今日記錄
+            </button>
+          </form>
+        </div>
+
+        <!-- Quick-add Library (Custom Shortcuts + 12 Whole Foods) -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-bolt text-amber-400"></i> 常用食物快選庫
+            </h3>
+            <div class="flex items-center gap-2">
+              <label class="text-xs text-slate-400">加入餐別：</label>
+              <select id="quick-meal-select" class="bg-slate-900 border border-borderDark rounded-lg px-2.5 py-1 text-xs font-bold text-white focus:outline-none focus:border-accentCyan">
+                <option value="午餐">午餐</option>
+                <option value="晚餐">晚餐</option>
+                <option value="點心">點心</option>
+                <option value="訓練前後">訓練前後</option>
+                <option value="自訂">自訂</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Custom Saved Food Shortcuts -->
+          <div class="space-y-2 pb-3 border-b border-borderDark/70">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-star text-amber-400"></i> 我的自訂食物快捷鍵
+              </h4>
+              <span class="text-[10px] text-slate-400">輸入過的食物會自動出現在這裡</span>
+            </div>
+            <div id="custom-food-shortcuts" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <h4 class="text-xs font-bold text-slate-400">內建常用食物 (12 項)</h4>
+          <div id="food-library-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+<!-- ... existing code ... -->
+    const DEFAULT_STATE = {
+      settings: {
+        compDate: '2027-03-11',
+        startPrepDate: '2026-12-01',
+        phaseName: '高碳補水',
+        targets: { cal: 2785, p: 170, c: 380, f: 65, water: 6000, na: 2000 }
+      },
+      customFoods: [],
+      logs: {},
+      weightLogs: [
+        { date: '2026-12-15', morning: 69.10, evening: 70.45, note: '範例紀錄' }
+      ],
+      inbodyLogs: [
+        { date: '2026-12-11', time: '10:02', weight: 69.6, smm: 36.6, bfm: 6.3, bfp: 9.0, tbw: 46.4, ffm: 63.3, bmr: 1737, recCal: 2741, score: 86 },
+        { date: '2026-12-19', time: '11:49', weight: 70.0, smm: 37.2, bfm: 5.5, bfp: 7.8, tbw: 47.3, ffm: 64.5, bmr: 1764, recCal: 2748, score: 87 }
+      ]
+    };
+<!-- ... existing code ... -->
+      if (!name) return;
+      const log = getDayLog(currentDate);
+      log.items.push({ id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 6), name, meal, cal, p, c, f, na });
+
+      // 自動加入「我的自訂食物快捷鍵」
+      if (!state.customFoods) state.customFoods = [];
+      const existingIdx = state.customFoods.findIndex(item => item.name === name);
+      if (existingIdx >= 0) {
+        state.customFoods[existingIdx] = { ...state.customFoods[existingIdx], cal, p, c, f, na };
+      } else {
+        state.customFoods.unshift({
+          id: 'cf_' + Date.now() + Math.random().toString(36).slice(2, 6),
+          name, cal, p, c, f, na
+        });
+      }
+
+      saveState();
+      e.target.reset();
+      document.getElementById('food-p').value = 0;
+      document.getElementById('food-c').value = 0;
+      document.getElementById('food-f').value = 0;
+      document.getElementById('food-na').value = 0;
+      renderFoodLibrary();
+      renderDashboard();
+      showToast(`已加入「${name}」並儲存為快捷鍵`);
+    }
+
+    function renderFoodLibrary() {
+      // 渲染我的自訂食物快捷鍵
+      const customGrid = document.getElementById('custom-food-shortcuts');
+      if (customGrid) {
+        if (!state.customFoods) state.customFoods = [];
+        if (state.customFoods.length === 0) {
+          customGrid.innerHTML = `<div class="col-span-full text-center py-3 text-xs text-slate-500 bg-slate-900/40 border border-dashed border-borderDark rounded-2xl">尚未有自訂食物快捷鍵，在左側新增餐點後會自動儲存至此！</div>`;
+        } else {
+          customGrid.innerHTML = state.customFoods.map(f => `
+            <div class="bg-cyan-500/10 border border-cyan-500/30 rounded-2xl p-3 flex flex-col justify-between gap-2 relative">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold text-cyan-300">${f.name}</div>
+                  <div class="text-[11px] text-slate-300 mt-0.5">${f.cal} kcal · P${f.p} C${f.c} F${f.f} · 鈉${f.na}mg</div>
+                </div>
+                <button type="button" onclick="deleteCustomFood('${f.id}')" class="text-slate-500 hover:text-rose-400 transition p-1" title="移除此快捷鍵">
+                  <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="number" step="0.1" min="0.1" value="1.0" id="mult-${f.id}" class="w-16 bg-slate-950 border border-borderDark rounded-lg px-2 py-1 text-xs text-center text-white focus:outline-none focus:border-accentCyan">
+                <button type="button" onclick="quickAddCustomFood('${f.id}')" class="flex-1 py-1.5 rounded-lg bg-cyan-500/25 hover:bg-cyan-500/35 border border-cyan-400/50 text-white text-xs font-bold transition">
+                  直接加入
+                </button>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      const grid = document.getElementById('food-library-grid');
+      grid.innerHTML = FOOD_LIBRARY.map(f => `
+        <div class="bg-slate-900/80 border border-borderDark rounded-2xl p-3 flex flex-col justify-between gap-2">
+          <div>
+            <div class="text-sm font-bold text-white">${f.name}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${f.cal} kcal · P${f.p} C${f.c} F${f.f} · 鈉${f.na}mg</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" step="0.1" min="0.1" value="1.0" id="mult-${f.id}" class="w-16 bg-slate-950 border border-borderDark rounded-lg px-2 py-1 text-xs text-center text-white focus:outline-none focus:border-accentCyan">
+            <button type="button" onclick="quickAddFood('${f.id}')" class="flex-1 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-bold transition">
+              加入
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function quickAddCustomFood(foodId) {
+      const food = (state.customFoods || []).find(f => f.id === foodId);
+      if (!food) return;
+      const mult = parseFloat(document.getElementById(`mult-${foodId}`).value) || 1;
+      const meal = document.getElementById('quick-meal-select').value;
+      const log = getDayLog(currentDate);
+      log.items.push({
+        id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 6),
+        name: mult === 1 ? food.name : `${food.name} x${mult}`,
+        meal,
+        cal: food.cal * mult,
+        p: food.p * mult,
+        c: food.c * mult,
+        f: food.f * mult,
+        na: food.na * mult
+      });
+      saveState();
+      renderDashboard();
+      showToast(`已從快捷鍵加入「${food.name}」`);
+    }
+
+    function deleteCustomFood(foodId) {
+      state.customFoods = (state.customFoods || []).filter(f => f.id !== foodId);
+      saveState();
+      renderFoodLibrary();
+      showToast('已移除自訂食物快捷鍵');
+    }
+
+    function quickAddFood(foodId) {
+<!-- ... existing code ... -->
